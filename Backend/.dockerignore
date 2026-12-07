@@ -1,0 +1,15 @@
+.venv/
+**/__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.git/
+.env
+logs/
+mlruns/
+mlartifacts/
+mlflow.db
+evaluation/
+evaluation.zip
+*.ipynb
+crimp_force_curves_dataset.pkl
+*.dvc

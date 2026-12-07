@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+scikit-learn
+numpy
+scipy
+joblib
+threadpoolctl
+prometheus-client
+
+evidently 
+pandas

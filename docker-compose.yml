@@ -1,0 +1,97 @@
+services:
+
+  backend:
+    image: crimpiq-backend:latest
+    working_dir: /workspace
+    command: >
+      /app/.venv/bin/python -m uvicorn main:app
+      --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      ENABLE_HISTORY_DELETE: "true"
+    volumes:
+      - ./Backend:/workspace
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+
+  frontend:
+    image: crimpiq-frontend:latest
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+
+  mlflow:
+    image: crimpiq-backend:latest
+    working_dir: /workspace
+    command: >
+      /app/.venv/bin/mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --workers 1
+      --backend-store-uri sqlite:///mlflow.db
+      --artifacts-destination ./mlartifacts
+      --allowed-hosts "mlflow:*,localhost:*,127.0.0.1:*"
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./Backend:/workspace
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./Backend/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      default:
+        aliases:
+          - crimpiq-prometheus
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+  jaeger:
+    image: jaegertracing/jaeger:latest
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4317:4317"
+    volumes:
+      - jaeger-data:/tmp
+
+volumes:
+
+  grafana-data:
+    external: true
+    name: crimpiq-grafana-data
+
+  prometheus-data:
+    external: true
+    name: crimpiq-prometheus-data
+
+  jaeger-data:
+    external: true
+    name: 334de1b76338a8334b760fd532a76bbc00830e8f00d38ef687b72f129315a9ea
