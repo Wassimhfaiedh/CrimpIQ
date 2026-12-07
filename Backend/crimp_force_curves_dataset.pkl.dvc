@@ -1,0 +1,5 @@
+outs:
+- md5: 41631f2f1701cedca4be391eb567f4de
+  size: 149269880
+  hash: md5
+  path: crimp_force_curves_dataset.pkl
