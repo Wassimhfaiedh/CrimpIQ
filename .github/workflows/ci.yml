@@ -1,4 +1,4 @@
-name: CrimpIQ CI Pipeline
+name: CrimpIQ CI/CD Pipeline
 
 on:
   push:
@@ -57,12 +57,35 @@ jobs:
       - backend-validation
       - frontend-validation
 
+    permissions:
+      contents: read
+      packages: write
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
 
       - name: Build backend image
-        run: docker build -t crimpiq-backend ./Backend
+        run: |
+          docker build -t ghcr.io/wassimhfaiedh/crimpiq-backend:latest ./Backend
 
       - name: Build frontend image
-        run: docker build -t crimpiq-frontend ./frontend
+        run: |
+          docker build -t ghcr.io/wassimhfaiedh/crimpiq-frontend:latest ./frontend
+
+      - name: Login to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Publish backend image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker push ghcr.io/wassimhfaiedh/crimpiq-backend:latest
+
+      - name: Publish frontend image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker push ghcr.io/wassimhfaiedh/crimpiq-frontend:latest
