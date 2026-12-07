@@ -1,5 +1,7 @@
 FROM python:3.10.9-slim
 
+LABEL org.opencontainers.image.source="https://github.com/Wassimhfaiedh/CrimpIQ"
+
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 WORKDIR /app

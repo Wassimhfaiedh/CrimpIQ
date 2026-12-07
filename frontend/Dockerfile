@@ -1,5 +1,7 @@
 FROM node:22-slim
 
+LABEL org.opencontainers.image.source="https://github.com/Wassimhfaiedh/CrimpIQ"
+
 WORKDIR /app
 
 COPY package*.json ./
