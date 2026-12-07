@@ -1,0 +1,68 @@
+name: CrimpIQ CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  backend-validation:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install Python dependencies
+        working-directory: Backend
+        run: uv sync --locked
+
+      - name: Validate Python syntax
+        working-directory: Backend
+        run: uv run python -m compileall -q -x "\.venv" .
+
+  frontend-validation:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+  docker-build:
+    runs-on: ubuntu-latest
+
+    needs:
+      - backend-validation
+      - frontend-validation
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Build backend image
+        run: docker build -t crimpiq-backend ./Backend
+
+      - name: Build frontend image
+        run: docker build -t crimpiq-frontend ./frontend
