@@ -13,3 +13,4 @@ evaluation.zip
 *.ipynb
 crimp_force_curves_dataset.pkl
 *.dvc
+ct_data/

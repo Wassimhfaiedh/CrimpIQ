@@ -18,3 +18,4 @@ Backend/drift_report.html
 **/*.log
 **/evaluation/
 **/xgboost_grid_search.csv
+**/ct_data/
