@@ -8,9 +8,13 @@ CrimpIQ is an industrial machine learning application that detects manufacturing
 
 Crimping connects electrical wires to metallic terminals. Incorrect crimping can compromise electrical reliability and manufacturing quality. CrimpIQ classifies force signals into three categories:
 
-- **OK:** Correctly manufactured crimp.
-- **Missing Strands:** Missing conductor strands.
-- **Crimped Insulation:** Incorrectly crimped wire insulation.
+- **OK (Class 0):** Correctly manufactured crimp.
+- **Missing Strands (Class 1):** Missing conductor strands.
+- **Crimped Insulation (Class 2):** Incorrectly crimped wire insulation.
+
+![Crimping process and three quality classes](assets/crimpiq-quality-classes.png)
+
+*Figure 1. Illustrative schematic of conductor preparation and the three target classes: OK, Missing Strands, and Crimped Insulation. Not a photograph of dataset samples.*
 
 The objective is to support industrial operators with automated quality inspection and defect identification.
 
@@ -47,7 +51,7 @@ XGBoost V2 was selected as the Champion model. These are held-out test results, 
 
 ![CrimpIQ research-style MLOps architecture](assets/crimpiq-architecture.png)
 
-*Figure 1. Conceptual overview of data preparation, model development, model management, CI/CD, cloud deployment, observability, and the local continuous training prototype.*
+*Figure 2. Conceptual overview of data preparation, model development, model management, CI/CD, cloud deployment, observability, and the local continuous training prototype.*
 
 The deployment uses six Docker containers on one AWS EC2 instance. Evidently AI and OpenTelemetry instrumentation run within the FastAPI backend. Prometheus scrapes backend metrics, Grafana queries Prometheus and evaluates alerts, and Jaeger receives OpenTelemetry traces. The browser accesses the frontend and backend through private SSH port forwarding. Continuous training is local and does not automatically promote models or deploy them to AWS.
 
