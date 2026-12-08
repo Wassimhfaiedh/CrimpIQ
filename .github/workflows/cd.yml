@@ -1,0 +1,75 @@
+
+name: CrimpIQ Continuous Deployment
+
+on:
+  workflow_run:
+    workflows: ["CrimpIQ CI/CD Pipeline"]
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: crimpiq-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+
+    runs-on: [self-hosted, linux, x64]
+
+    timeout-minutes: 20
+
+    steps:
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | sudo -n docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Pull Docker Images
+        run: |
+          sudo -n docker pull ghcr.io/wassimhfaiedh/crimpiq-backend:latest
+          sudo -n docker pull ghcr.io/wassimhfaiedh/crimpiq-frontend:latest
+
+      - name: Deploy Application
+        working-directory: /home/ubuntu/CrimpIQ
+        run: |
+          sudo -n docker compose -f docker-compose.cloud.yml up -d \
+            --no-deps backend frontend
+
+      - name: Health Check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health | \
+              python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("status")=="OK" and d.get("model_loaded") is True else 1)' \
+              && curl -fsS http://127.0.0.1:3000/ > /dev/null; then
+              echo "Deployment successful!"
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "Deployment failed!"
+          exit 1
+
+      - name: Check Containers
+        if: always()
+        working-directory: /home/ubuntu/CrimpIQ
+        run: |
+          sudo -n docker compose -f docker-compose.cloud.yml ps
+
+      - name: Logout from GHCR
+        if: always()
+        run: |
+          sudo -n docker logout ghcr.io
